@@ -1,0 +1,12 @@
+# Only what the image is built from. Everything else stays out by default: .env files, .archive, tests, fixtures.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!tsconfig.json
+!vite.config.ts
+!src
+!static
+**/.env*
+**/.DS_Store
+**/*.spec.ts

@@ -1,0 +1,54 @@
+/*
+ * What a printer gets: ink on white paper, and no menus. What else of a page is only for the screen says so
+ * itself, with `print:hidden`.
+ */
+@media print {
+	:root,
+	.dark,
+	.dark[data-site] {
+		color-scheme: light !important;
+		--background: #fff;
+		--foreground: #000;
+		--muted-foreground: #444;
+		--border: #bbb;
+	}
+	header,
+	footer,
+	nav {
+		display: none !important;
+	}
+	h1,
+	h2,
+	h3 {
+		break-after: avoid;
+	}
+	/* problems without a number, for whoever talks about them */
+	.counted-in-print {
+		counter-reset: sheet;
+		& > li {
+			counter-increment: sheet;
+			&::before {
+				content: counter(sheet) '.';
+				font-weight: 700;
+			}
+		}
+	}
+	/* paper does not scroll, and has no edge to fade at */
+	.vo-statement {
+		max-width: none;
+		font-size: 11.5pt;
+		&,
+		& :is(table, pre, .katex-display) {
+			overflow: visible;
+			background: none;
+		}
+		& :is(.katex-display, .vo-figure, table) {
+			break-inside: avoid;
+		}
+	}
+	/* the figures as they are drawn, for paper */
+	.dark .vo-statement .vo-figure img {
+		filter: none !important;
+		mix-blend-mode: normal !important;
+	}
+}

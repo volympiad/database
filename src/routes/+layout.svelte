@@ -1,143 +1,134 @@
 <script lang="ts">
-	import '../app.css';
-	import { ModeWatcher, toggleMode } from 'mode-watcher';
-	import { page } from '$app/stores';
-	import { cn } from '$lib/utils';
+	import 'katex/dist/katex.min.css';
+	import './layout.css';
+	import SearchIcon from '@lucide/svelte/icons/search';
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { navigating, page } from '$app/state';
+	import MobileMenu from '#lib/components/MobileMenu.svelte';
+	import SearchField from '#lib/components/SearchField.svelte';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import Wordmark from '#lib/components/Wordmark.svelte';
+	import { goToSearchField, isForPage } from '#lib/keys.ts';
+	import { drawScrollbars } from '#lib/scrollbar/scrollbars.ts';
+	import { currentOf, nav, site } from '#lib/site.ts';
+	import type { LayoutProps } from './$types';
 
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
-	import * as Avatar from '$lib/components/ui/avatar/index.js';
-	import * as Sheet from '$lib/components/ui/sheet';
+	let { children }: LayoutProps = $props();
 
-	import MobileNav from '$lib/components/mobileNav.svelte';
+	onMount(drawScrollbars);
 
-	import { GithubLogo, Sun, Moon } from 'svelte-radix';
+	// Page scripts load after the page is shown, and a click on a control that only script can work
+	// would be lost until then. Such controls are disabled until this turns true: an effect of the
+	// root layout runs last, when every component of the page is listening.
+	let interactive = $state(false);
+	$effect(() => {
+		interactive = true;
+	});
 
-	import { Button } from '$lib/components/ui/button/index.js';
+	const preview = $derived(page.data.preview);
 
-	import * as config from '$lib/siteConfig';
+	/** The large search field of these pages is all they need. */
+	const hasOwnField = $derived(['/', '/search'].includes(page.url.pathname));
 
-	let open = false;
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key !== '/' || !isForPage(event)) return;
+		event.preventDefault();
+		if (!goToSearchField()) void goto('/search');
+	}
 </script>
 
+<svelte:window {onkeydown} />
+
 <svelte:head>
-	<title>VODB &#11825; Virtual Olympiad Database</title>
-	<meta property="keywords" content={config.site.keywords} />
-	<meta property="description" content={config.site.description} />
-	<meta property="author" content="polarity" />
-	<meta property="og:site_name" content={config.site.site_name} />
-	<meta property="og:title" content={config.site.name} />
-	<meta property="og:url" content={config.site.url} />
-	<meta property="og:description" content={config.site.description} />
-	<meta property="og:image" content={config.site.ogImage} />
+	<meta name="author" content="Charles Ran" />
+	<meta property="og:site_name" content={site.name} />
 	<meta property="og:type" content="website" />
+	{#if preview}
+		<meta property="og:title" content={preview.title} />
+		<meta property="og:description" content={preview.description} />
+		<meta name="description" content={preview.description} />
+	{/if}
+	{#if page.url.pathname === '/'}
+		<meta property="og:image" content="{site.url}/link-preview.png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta
+			property="og:image:alt"
+			content="The logo, a V and an O that overlap, and the words: {site.name}. Search and read math contest problems."
+		/>
+		<meta name="twitter:card" content="summary_large_image" />
+	{:else}
+		<!-- small, so that the words are what one reads -->
+		<meta property="og:image" content="{site.url}/apple-touch-icon.png" />
+		<meta property="og:image:width" content="180" />
+		<meta property="og:image:height" content="180" />
+		<meta property="og:image:alt" content="The logo, a V and an O that overlap" />
+		<meta name="twitter:card" content="summary" />
+	{/if}
 </svelte:head>
 
-<ModeWatcher />
-<header
-	class="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60"
+<a
+	href="#main"
+	class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium"
 >
-	<div class="container flex h-14 max-w-screen-2xl items-center">
-		<div class="mr-4 hidden md:flex">
-			<a href="/" class="mr-6 flex items-center space-x-2">
-				<img src="/vodb.png" alt="Virtual Olympiad Database Logo" class="h-7 w-7" />
-				<span class="hidden select-none font-bold tracking-tight sm:inline-block">
-					VOLY <span class="font-light">Database</span></span
-				>
-			</a>
-			<nav class="flex items-center gap-6 text-sm">
-				{#each config.nav as { title, href }}
-					<a
-						{href}
-						class={cn(
-							'transition-colors hover:text-foreground/80',
-							$page.url.pathname === href ? 'text-foreground' : 'text-foreground/60'
-						)}
-					>
-						{title}
-					</a>
-				{/each}
-			</nav>
-		</div>
+	Skip to content
+</a>
 
-		<MobileNav />
-		<div class="ml-auto flex items-center">
-			<Button href={config.links.github} variant="ghost" size="sm">
-				<GithubLogo class="h-4 w-4" />
-				<span class="sr-only">Github</span>
-			</Button>
-			<Button on:click={toggleMode} variant="ghost" size="sm">
-				<Sun class="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-				<Moon
-					class="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100"
-				/>
-				<span class="sr-only">Toggle theme</span>
-			</Button>
-
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger asChild let:builder>
-					<Button variant="ghost" builders={[builder]} class="relative ml-2 h-8 w-8 rounded-full">
-						<Avatar.Root class="h-8 w-8">
-							<Avatar.Fallback>M</Avatar.Fallback>
-						</Avatar.Root>
-					</Button>
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content class="w-56" align="end">
-					<DropdownMenu.Label class="font-normal">
-						<div class="flex flex-col space-y-1">
-							<p class="text-sm font-medium leading-none">Mango</p>
-							<p class="text-xs leading-none text-muted-foreground">@polarity</p>
-						</div>
-					</DropdownMenu.Label>
-					<DropdownMenu.Separator />
-					<DropdownMenu.Group>
-						<DropdownMenu.Item>
-							Profile
-						</DropdownMenu.Item>
-						<DropdownMenu.Item>
-							Settings
-						</DropdownMenu.Item>
-					</DropdownMenu.Group>
-					<DropdownMenu.Separator />
-					<DropdownMenu.Item>
-						Log out
-					</DropdownMenu.Item>
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
+<header class="sticky top-0 z-50 w-full border-b bg-background site-band">
+	<div class="container flex h-14 items-center gap-2 md:gap-6 lg:gap-10">
+		<div class="vo-needs-script contents"><MobileMenu disabled={!interactive} /></div>
+		<Wordmark of="database" />
+		<nav class="hidden h-full gap-5 text-sm md:flex lg:gap-7" aria-label="Main">
+			{#each nav as item (item.href)}
+				<a href={item.href} aria-current={currentOf(item, page.url.pathname)} class="nav-link">
+					{item.title}
+				</a>
+			{/each}
+		</nav>
+		<div class="-mr-2.5 ml-auto flex min-w-0 flex-1 items-center justify-end">
+			{#if !hasOwnField}
+				<form action="/search" role="search" class="mr-1 w-full max-w-72 max-lg:hidden">
+					<SearchField place="header" />
+				</form>
+				<!-- a narrow header has no room for a field -->
+				<Button href="/search" variant="ghost" size="icon" class="lg:hidden">
+					<SearchIcon class="size-4" />
+					<span class="sr-only">Search</span>
+				</Button>
+			{/if}
+			<div class="vo-needs-script contents"><ThemeToggle disabled={!interactive} /></div>
 		</div>
 	</div>
+	<noscript>
+		<!-- The menu button and the theme switch work with JavaScript only. Without it they are
+		     taken away, and on a narrow screen the links of the menu are set out under the bar. -->
+		<style>
+			.vo-needs-script {
+				display: none;
+			}
+		</style>
+		<nav
+			class="flex items-center justify-around border-t px-2 py-2 text-sm md:hidden"
+			aria-label="Main (no script)"
+		>
+			{#each nav as item (item.href)}
+				<a href={item.href} class="text-muted-foreground">{item.title}</a>
+			{/each}
+		</nav>
+	</noscript>
 </header>
 
-<main class="flex flex-col items-center" style="min-height: calc(100dvh - 3.5rem)">
-	<slot />
+<!-- a page that is slow to come: the old one fades, since the browser itself shows nothing -->
+<main
+	id="main"
+	tabindex="-1"
+	class="scroll-mt-(--header-height) outline-none aria-busy:opacity-50 aria-busy:transition-opacity aria-busy:delay-300"
+	aria-busy={navigating.to !== null}
+>
+	{@render children()}
 </main>
 
-<footer class="py-6 md:px-8 md:py-0">
-	<div class="container flex flex-col items-center justify-between gap-4 md:h-24 md:flex-row">
-		<div class="flex flex-col items-center gap-4 px-8 md:flex-row md:gap-2 md:px-0">
-			<p class="text-center text-sm leading-loose text-muted-foreground md:text-left">
-				Built with &#9829; by
-				<a
-					href={config.links.polarity}
-					target="_blank"
-					rel="noreferrer"
-					class="font-medium underline underline-offset-4"
-				>
-					polarity</a
-				>. The source code is available on
-				<a
-					href={config.links.github}
-					target="_blank"
-					rel="noreferrer"
-					class="font-medium underline underline-offset-4"
-				>
-					GitHub</a
-				>.
-			</p>
-		</div>
-		<p class="text-center text-sm leading-loose text-muted-foreground md:text-right">
-			&#169; 2021-present
-		</p>
-	</div>
-</footer>
-
-<style></style>
+<SiteFooter />

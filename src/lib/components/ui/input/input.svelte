@@ -1,42 +1,30 @@
 <script lang="ts">
-	import type { HTMLInputAttributes } from "svelte/elements";
-	import type { InputEvents } from "./index.js";
-	import { cn } from "$lib/utils.js";
+	import { cn, type WithElementRef } from '#lib/utils.js';
+	import type { HTMLInputAttributes, HTMLInputTypeAttribute } from 'svelte/elements';
 
-	type $$Props = HTMLInputAttributes;
-	type $$Events = InputEvents;
+	type InputType = Exclude<HTMLInputTypeAttribute, 'file'>;
 
-	let className: $$Props["class"] = undefined;
-	export let value: $$Props["value"] = undefined;
-	export { className as class };
+	type Props = WithElementRef<Omit<HTMLInputAttributes, 'type' | 'files'>> & { type?: InputType };
 
-	// Workaround for https://github.com/sveltejs/svelte/issues/9305
-	// Fixed in Svelte 5, but not backported to 4.x.
-	export let readonly: $$Props["readonly"] = undefined;
+	// the binding starts with the default: while it is undefined, the server leaves the default out of the HTML
+	let {
+		ref = $bindable(null),
+		defaultValue,
+		value = $bindable(defaultValue),
+		class: className,
+		...restProps
+	}: Props = $props();
 </script>
 
+<!-- the browser draws its button to clear a search field in blue -->
 <input
+	bind:this={ref}
+	bind:value
+	{defaultValue}
+	data-slot="input"
 	class={cn(
-		"flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+		'h-9 w-full min-w-0 border border-input bg-background px-2.5 py-1 text-base transition-colors placeholder:text-muted-foreground hover:border-foreground disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive md:text-sm [&::-webkit-search-cancel-button]:grayscale',
 		className
 	)}
-	bind:value
-	{readonly}
-	on:blur
-	on:change
-	on:click
-	on:focus
-	on:focusin
-	on:focusout
-	on:keydown
-	on:keypress
-	on:keyup
-	on:mouseover
-	on:mouseenter
-	on:mouseleave
-	on:mousemove
-	on:paste
-	on:input
-	on:wheel|passive
-	{...$$restProps}
+	{...restProps}
 />

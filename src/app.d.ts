@@ -1,13 +1,10 @@
-// See https://kit.svelte.dev/docs/types#app
-// for information about these interfaces
+import type { LinkPreview } from '#lib/link-preview.ts';
+
 declare global {
 	namespace App {
-		// interface Error {}
-		// interface Locals {}
-		// interface PageData {}
-		// interface PageState {}
-		// interface Platform {}
+		interface PageData {
+			/** What a chat shows of a link to this page, where that is more than the title of the page. */
+			preview?: LinkPreview;
+		}
 	}
 }
-
-export {};
